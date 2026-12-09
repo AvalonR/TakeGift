@@ -32,6 +32,24 @@ x86/
 bld/
 [Bb]in/
 [Oo]bj/
+
+# local SQLite database
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# local config and secrets
+appsettings.*.local.json
+.env
+
+# build output
+publish/
+artifacts/
+
+# editors
+.idea/
+.vscode/
 [Ll]og/
 [Ll]ogs/
 
