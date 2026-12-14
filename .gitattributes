@@ -1,0 +1,9 @@
+* text=auto
+
+*.cs text diff=csharp
+*.cshtml text
+*.json text
+*.md text
+*.yml text
+*.sql text
+*.db binary

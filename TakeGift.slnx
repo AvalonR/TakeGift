@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TakeGift/TakeGift.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TakeGift.Tests/TakeGift.Tests.csproj" />
+  </Folder>
+</Solution>
