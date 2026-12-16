@@ -1,0 +1,26 @@
+{
+  "name": "takegift",
+  "version": "1.0.0",
+  "description": "A gift list you share as one link. Visitors claim items without creating an account; claimed items grey out for everyone else and the claimer stays private unless they choose otherwise.",
+  "private": true,
+  "scripts": {
+    "build:css": "npx @tailwindcss/cli -i ./src/TakeGift/Styles/app.css -o ./src/TakeGift/wwwroot/css/site.css --minify",
+    "watch:css": "npx @tailwindcss/cli -i ./src/TakeGift/Styles/app.css -o ./src/TakeGift/wwwroot/css/site.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AvalonR/TakeGift.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AvalonR/TakeGift/issues"
+  },
+  "homepage": "https://github.com/AvalonR/TakeGift#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "daisyui": "^5.8.3",
+    "tailwindcss": "^4.3.5"
+  }
+}
