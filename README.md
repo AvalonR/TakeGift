@@ -63,6 +63,30 @@ dotnet restore
 - `dotnet add package` picks the newest package on NuGet, which is currently 11.x and fails on `net10.0` with NU1202. Always pass `--version`.
 - Keep EF Core, ASP.NET and `Mvc.Testing` on the same band. Upgrading to .NET 11 means changing `TargetFramework` and every package together, in one pull request.
 
+## Styling
+
+Tailwind CSS v4 with daisyUI v5. Styles are compiled into `src/TakeGift/wwwroot/css/site.css`, which is committed.
+
+- Source: `src/TakeGift/Styles/app.css` (Tailwind import, daisyUI plugin, theme `winter`).
+- Output: `src/TakeGift/wwwroot/css/site.css`. Never edit by hand, it is regenerated.
+- Node is needed only when classes or theme change. The app and CI run without it.
+
+From the repo root:
+
+```
+npm ci
+npm run watch:css     # rebuilds output on every save, keep running while developing
+npm run build:css     # one-off minified build before committing style changes
+```
+
+Commit the regenerated `wwwroot/css/site.css` with any change to `Styles/app.css` or to class names. `node_modules/` is ignored, `package-lock.json` is committed.
+
+Razor views are compiled at build, so `.cshtml` edits need watch mode to appear without a manual restart:
+
+```
+dotnet watch --project src/TakeGift
+```
+
 ## Layout
 
 ```
@@ -70,6 +94,8 @@ src/TakeGift            Razor Pages application
   Data/                 AppDbContext
   Models/               GiftList, GiftItem, Claim
   Pages/                UI pages and handlers
+  Styles/               Tailwind input (app.css), not served directly
+  wwwroot/css/site.css  generated CSS, committed
 tests/TakeGift.Tests    xUnit tests
 docs/contract.md        routes, schema and conventions agreed by the team
 ```
