@@ -1,14 +1,24 @@
 using Microsoft.EntityFrameworkCore;
+using TakeGift.Binding;
 using TakeGift.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages()
+    .AddMvcOptions(options =>
+        // Parse prices the same way regardless of the server's culture (see InvariantDecimalModelBinder).
+        options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider()));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")
                       ?? "Data Source=takegift.db"));
 
 var app = builder.Build();
+
+// Bring the database schema up to date on start, so a fresh clone runs with `dotnet run` alone.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -29,3 +39,6 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+/// <summary>Exposed so integration tests can host the app with WebApplicationFactory.</summary>
+public partial class Program;

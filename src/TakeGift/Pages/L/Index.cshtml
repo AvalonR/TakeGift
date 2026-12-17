@@ -1,0 +1,48 @@
+@page "/l/{token}"
+@using TakeGift.Services
+@model TakeGift.Pages.L.IndexModel
+@{
+    ViewData["Title"] = Model.List.Title;
+    var open = Model.Items.Count(i => i.Claim is null);
+}
+
+<div class="max-w-3xl mx-auto grid grid-cols-1 gap-6">
+    <div>
+        <h1 class="text-3xl font-bold">@Model.List.Title</h1>
+        <p class="text-base-content/70">
+            A wish list from @Model.List.OwnerName@(Model.List.Occasion is null ? "" : $" · {Model.List.Occasion}")@(Model.List.OccasionDate is null ? "" : $" · {Model.List.OccasionDate:d MMM yyyy}")
+        </p>
+        @if (Model.List.Note is not null)
+        {
+            <p class="mt-3 whitespace-pre-line">@Model.List.Note</p>
+        }
+    </div>
+
+    @if (Model.IsClosed)
+    {
+        <div role="alert" class="alert"><span>This list is closed. You can still look, but not claim.</span></div>
+    }
+
+    <div class="alert alert-info">
+        <span>Claim a gift so nobody else buys it. @Model.List.OwnerName won't see your name unless you choose to show it.</span>
+    </div>
+
+    <section aria-labelledby="wishes-heading" class="grid grid-cols-1 gap-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="wishes-heading" class="text-xl font-bold">Wishes</h2>
+            <p class="text-sm text-base-content/70">@open of @Model.Items.Count still available</p>
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            <p class="text-base-content/70">Nothing on this list yet. Check back later.</p>
+        }
+
+        <ul class="grid grid-cols-1 gap-3">
+            @foreach (var item in Model.Items)
+            {
+                <partial name="_ItemCard" model="Model.CardFor(item)" />
+            }
+        </ul>
+    </section>
+</div>

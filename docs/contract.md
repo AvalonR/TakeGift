@@ -10,7 +10,7 @@ Single source of truth for routes, handlers and conventions. Change it in a PR b
 | `/l/{token}` | `Pages/L/Index.cshtml` | `public_token` | shared list, claim items |
 | `/m/{token}` | `Pages/Manage/Index.cshtml` | `manage_token` | owner: edit list and items, reset claims, close, delete |
 
-Razor Pages routing: `@page "{token}"` in the page file.
+Razor Pages routing: `@page "/m/{token}"` and `@page "/l/{token}"` in the page files, because the folder names differ from the short URLs.
 
 ## POST handlers
 
@@ -18,7 +18,7 @@ Razor Pages handler URLs, no custom routes:
 
 | URL | Handler | Effect |
 |---|---|---|
-| `/?handler=Create` | `OnPostCreateAsync` | create list, redirect to `/m/{manage_token}` |
+| `/?handler=Create` | `OnPostCreateAsync` | create list, redirect to `/m/{manage_token}?created=true` (shows the "save your link" warning) |
 | `/l/{token}?handler=Claim&itemId=` | `OnPostClaimAsync` | claim item, return card partial |
 | `/l/{token}?handler=Unclaim&itemId=` | `OnPostUnclaimAsync` | undo own claim, return card partial |
 | `/m/{token}?handler=AddItem` | `OnPostAddItemAsync` | add item |
@@ -42,7 +42,7 @@ Razor Pages handler URLs, no custom routes:
 | Table | Columns |
 |---|---|
 | `gift_lists` | id, public_token, manage_token, title, occasion, occasion_date, note, owner_name, created_at, closed_at |
-| `gift_items` | id, gift_list_id, title, price_cents, quantity, priority, url, note, position, created_at |
+| `gift_items` | id, gift_list_id, title, kind, price_cents, quantity, priority, url, note, position, created_at |
 | `claims` | id, gift_item_id (unique), claimer_name, name_visibility, claimer_token, claimed_at |
 
 Unique indexes: `gift_lists.public_token`, `gift_lists.manage_token`, `claims.gift_item_id`. The last one is the double-claim guard.
@@ -52,11 +52,15 @@ Unique indexes: `gift_lists.public_token`, `gift_lists.manage_token`, `claims.gi
 - Tokens: 40 hex characters from `RandomNumberGenerator`, one public, one manage, never equal.
 - Money: integer cents, EUR, two decimals on display, totals multiply by quantity.
 - Priority: `0` low, `1` normal, `2` most wanted; secondary sort, after `position`.
+- Item kind: `Concrete` (a specific gift) or `Direction` (an idea, the giver chooses); stored as string, default `Concrete`. For a direction, `price_cents` is a budget.
+- Moving an item renumbers all positions of the list to 0..n-1.
 - Visibility: `hidden` default, `owner`, `public`; stored as string.
 - Visitor cookie: `takegift_visitor`, httpOnly, same-site lax, used only to undo own claim.
-- Headers: `Referrer-Policy: no-referrer` on `/m/*`.
+- Headers: `Referrer-Policy: no-referrer` and `Cache-Control: no-store` on `/m/*`.
+- Claims: a claim without a name is stored as `hidden`. Manage-page actions are plain form posts that redirect back (PRG); only claim and unclaim use htmx.
 - Item limits: 100 items per list, quantity 1-99.
-- CSRF: Razor antiforgery on forms; htmx posts send the token in `hx-headers`.
+- CSRF: Razor antiforgery on every form; htmx posts submit the form, so the hidden token goes with them.
+- htmx 2 is vendored to `wwwroot/lib/htmx/` (`npm run vendor:htmx`), no CDN.
 
 ## Definition of done, per card
 

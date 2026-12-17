@@ -1,9 +1,53 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "TakeGift";
+    ViewData["Title"] = "Create a gift list";
 }
 
-<h1>TakeGift</h1>
-<p class="text-base-content/70">Share one link, claim gifts silently, keep the surprise.</p>
-<p>The create-list page arrives with TG-04.</p>
+<div class="max-w-2xl mx-auto">
+    <h1 class="text-3xl font-bold mb-2">Make a gift list</h1>
+    <p class="text-base-content/70 mb-8">
+        Share one link, friends claim gifts without an account, and nobody buys the same thing twice.
+    </p>
+
+    <form method="post" asp-page-handler="Create" class="card bg-base-100 border border-base-300 shadow-sm">
+        <div class="card-body gap-4">
+            <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+            <fieldset class="fieldset">
+                <label class="fieldset-legend" asp-for="Input.Title"></label>
+                <input class="input w-full" asp-for="Input.Title" placeholder="Hamza's birthday list" />
+                <span class="text-error text-sm" asp-validation-for="Input.Title"></span>
+            </fieldset>
+
+            <fieldset class="fieldset">
+                <label class="fieldset-legend" asp-for="Input.OwnerName"></label>
+                <input class="input w-full" asp-for="Input.OwnerName" placeholder="Hamza" />
+                <span class="text-error text-sm" asp-validation-for="Input.OwnerName"></span>
+            </fieldset>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <fieldset class="fieldset">
+                    <label class="fieldset-legend" asp-for="Input.Occasion"></label>
+                    <input class="input w-full" asp-for="Input.Occasion" placeholder="Birthday" />
+                    <span class="text-error text-sm" asp-validation-for="Input.Occasion"></span>
+                </fieldset>
+                <fieldset class="fieldset">
+                    <label class="fieldset-legend" asp-for="Input.OccasionDate"></label>
+                    <input class="input w-full" asp-for="Input.OccasionDate" type="date" />
+                    <span class="text-error text-sm" asp-validation-for="Input.OccasionDate"></span>
+                </fieldset>
+            </div>
+
+            <fieldset class="fieldset">
+                <label class="fieldset-legend" asp-for="Input.Note">Note for your friends</label>
+                <textarea class="textarea w-full" asp-for="Input.Note" rows="3" placeholder="Sizes, colours, anything that helps."></textarea>
+                <span class="text-error text-sm" asp-validation-for="Input.Note"></span>
+            </fieldset>
+
+            <div class="card-actions justify-end">
+                <button type="submit" class="btn btn-primary">Create list</button>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,65 @@
+@using System.Globalization
+@using TakeGift.Models
+@model TakeGift.Pages.Shared.ItemFieldsModel
+@{
+    var i = Model.Input;
+    var price = i.Price?.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
+<div class="grid grid-cols-1 gap-3">
+    <fieldset class="fieldset">
+        <legend class="fieldset-legend">What kind of wish?</legend>
+        <div class="join">
+            <input class="join-item btn btn-sm" type="radio" name="@Model.Name("Kind")" value="Concrete"
+                   aria-label="A specific gift" checked="@(i.Kind == GiftItemKind.Concrete)" />
+            <input class="join-item btn btn-sm" type="radio" name="@Model.Name("Kind")" value="Direction"
+                   aria-label="A direction / idea" checked="@(i.Kind == GiftItemKind.Direction)" />
+        </div>
+        <p class="text-xs text-base-content/60">A direction leaves the choice to the giver, e.g. “a book about space”.</p>
+    </fieldset>
+
+    <fieldset class="fieldset">
+        <label class="fieldset-legend" for="@Model.Id("Title")">Title</label>
+        <input class="input w-full" id="@Model.Id("Title")" name="@Model.Name("Title")" value="@i.Title"
+               maxlength="120" required placeholder="Noise-cancelling headphones" />
+        <span class="text-error text-sm">@Model.Error("Title")</span>
+    </fieldset>
+
+    <div class="grid gap-3 sm:grid-cols-3">
+        <fieldset class="fieldset">
+            <label class="fieldset-legend" for="@Model.Id("Price")">Price or budget (€)</label>
+            <input class="input w-full" id="@Model.Id("Price")" name="@Model.Name("Price")" value="@price"
+                   type="number" min="0" max="100000" step="0.01" placeholder="optional" />
+            <span class="text-error text-sm">@Model.Error("Price")</span>
+        </fieldset>
+        <fieldset class="fieldset">
+            <label class="fieldset-legend" for="@Model.Id("Quantity")">Quantity</label>
+            <input class="input w-full" id="@Model.Id("Quantity")" name="@Model.Name("Quantity")" value="@i.Quantity"
+                   type="number" min="1" max="99" required />
+            <span class="text-error text-sm">@Model.Error("Quantity")</span>
+        </fieldset>
+        <fieldset class="fieldset">
+            <label class="fieldset-legend" for="@Model.Id("Priority")">Priority</label>
+            <select class="select w-full" id="@Model.Id("Priority")" name="@Model.Name("Priority")">
+                <option value="2" selected="@(i.Priority == 2)">Most wanted</option>
+                <option value="1" selected="@(i.Priority == 1)">Normal</option>
+                <option value="0" selected="@(i.Priority == 0)">Low</option>
+            </select>
+            <span class="text-error text-sm">@Model.Error("Priority")</span>
+        </fieldset>
+    </div>
+
+    <fieldset class="fieldset">
+        <label class="fieldset-legend" for="@Model.Id("Url")">Link (optional)</label>
+        <input class="input w-full" id="@Model.Id("Url")" name="@Model.Name("Url")" value="@i.Url"
+               type="url" maxlength="500" placeholder="https://shop.example/item" />
+        <span class="text-error text-sm">@Model.Error("Url")</span>
+    </fieldset>
+
+    <fieldset class="fieldset">
+        <label class="fieldset-legend" for="@Model.Id("Note")">Note (optional)</label>
+        <textarea class="textarea w-full" id="@Model.Id("Note")" name="@Model.Name("Note")" rows="2"
+                  maxlength="500" placeholder="Size M, black or navy">@i.Note</textarea>
+        <span class="text-error text-sm">@Model.Error("Note")</span>
+    </fieldset>
+</div>

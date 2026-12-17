@@ -15,7 +15,7 @@ Built with ASP.NET Core Razor Pages, EF Core, SQLite and htmx. No SPA, no accoun
 dotnet run --project src/TakeGift
 ```
 
-The SQLite file `takegift.db` is created by migrations, not committed.
+Open http://localhost:5186. The app applies pending migrations on start, so `takegift.db` is created automatically and never committed.
 
 ## Test
 

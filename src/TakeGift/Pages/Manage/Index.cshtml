@@ -1,0 +1,167 @@
+@page "/m/{token}"
+@using TakeGift.Models
+@using TakeGift.Pages.Shared
+@using TakeGift.Services
+@model TakeGift.Pages.Manage.IndexModel
+@{
+    ViewData["Title"] = $"Manage · {Model.List.Title}";
+    var token = Model.List.ManageToken;
+    var claimedCount = Model.Items.Count(i => i.Claim is not null);
+}
+
+<div class="max-w-3xl mx-auto grid grid-cols-1 gap-6">
+    <div>
+        <p class="text-sm uppercase tracking-wide text-base-content/60">Owner view</p>
+        <h1 class="text-3xl font-bold">@Model.List.Title</h1>
+        <p class="text-base-content/70">
+            For @Model.List.OwnerName@(Model.List.Occasion is null ? "" : $" · {Model.List.Occasion}")@(Model.List.OccasionDate is null ? "" : $" · {Model.List.OccasionDate:d MMM yyyy}")
+        </p>
+    </div>
+
+    @if (Model.JustCreated)
+    {
+        <div role="alert" class="alert alert-warning">
+            <span><strong>Save your manage link.</strong> It is the only way to edit this list. There is no account and no password reset.</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div role="status" class="alert alert-success"><span>@Model.StatusMessage</span></div>
+    }
+
+    <section class="card bg-base-200" aria-labelledby="links-heading">
+        <div class="card-body gap-3">
+            <h2 id="links-heading" class="card-title">Links</h2>
+            <label class="grid gap-1">
+                <span class="text-sm font-semibold">Share with friends</span>
+                <input class="input w-full font-mono text-xs" readonly value="@Model.PublicUrl" data-share-link onclick="this.select()" />
+            </label>
+            <label class="grid gap-1">
+                <span class="text-sm font-semibold">Your private manage link, do not share</span>
+                <input class="input w-full font-mono text-xs" readonly value="@Model.ManageUrl" onclick="this.select()" />
+            </label>
+            <div class="card-actions">
+                <a class="btn btn-sm" href="/l/@Model.List.PublicToken" target="_blank" rel="noreferrer">Open the public page</a>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="items-heading" class="grid grid-cols-1 gap-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="items-heading" class="text-xl font-bold">Wishes (@Model.Items.Count)</h2>
+            <p class="text-sm text-base-content/70">
+                @claimedCount claimed · total @Money.Format(Model.Items.TotalCents())
+            </p>
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            <p class="text-base-content/70">No wishes yet. Add your first one below.</p>
+        }
+
+        <ul class="grid grid-cols-1 gap-3">
+            @for (var n = 0; n < Model.Items.Count; n++)
+            {
+                var item = Model.Items[n];
+                var editing = Model.EditingItemId == item.Id;
+                var editInput = editing ? Model.EditInput! : ItemInput.From(item);
+                <li class="card bg-base-100 border border-base-300" id="item-@item.Id">
+                    <div class="card-body gap-2 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="font-semibold">
+                                    @item.Title
+                                    @if (item.Kind == GiftItemKind.Direction)
+                                    {
+                                        <span class="badge badge-sm badge-info ml-1">Direction</span>
+                                    }
+                                    @if (item.Priority == 2)
+                                    {
+                                        <span class="badge badge-sm badge-accent ml-1">Most wanted</span>
+                                    }
+                                    else if (item.Priority == 0)
+                                    {
+                                        <span class="badge badge-sm badge-ghost ml-1">Low</span>
+                                    }
+                                </h3>
+                                <p class="text-sm text-base-content/70">
+                                    @if (item.PriceCents > 0)
+                                    {
+                                        @(item.Kind == GiftItemKind.Direction ? "Budget " : "")@Money.Format(item.PriceCents)
+                                    }
+                                    @if (item.Quantity > 1)
+                                    {
+                                        <span> × @item.Quantity</span>
+                                    }
+                                    @if (item.Url is not null)
+                                    {
+                                        <span> · <a class="link" href="@item.Url" target="_blank" rel="noreferrer noopener">link</a></span>
+                                    }
+                                </p>
+                                @if (item.Note is not null)
+                                {
+                                    <p class="text-sm mt-1">@item.Note</p>
+                                }
+                            </div>
+                            <div class="join shrink-0">
+                                <form method="post" asp-page-handler="MoveItem" asp-route-itemId="@item.Id" asp-route-direction="up">
+                                    <button class="btn btn-sm join-item" aria-label="Move @item.Title up" disabled="@(n == 0)">↑</button>
+                                </form>
+                                <form method="post" asp-page-handler="MoveItem" asp-route-itemId="@item.Id" asp-route-direction="down">
+                                    <button class="btn btn-sm join-item" aria-label="Move @item.Title down" disabled="@(n == Model.Items.Count - 1)">↓</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        @if (item.Claim is { } claim)
+                        {
+                            var name = TakeGift.Pages.Manage.IndexModel.ClaimerNameForOwner(claim);
+                            <div class="flex flex-wrap items-center gap-2 text-sm">
+                                <span class="badge badge-success">Claimed@(name is null ? "" : $" by {name}")</span>
+                                <form method="post" asp-page-handler="ResetClaim" asp-route-itemId="@item.Id"
+                                      onsubmit="return confirm('Make this gift available again? The person who claimed it will not be told.')">
+                                    <button class="btn btn-xs btn-ghost">Reset claim</button>
+                                </form>
+                            </div>
+                        }
+
+                        <details class="mt-1" open="@editing">
+                            <summary class="cursor-pointer text-sm text-primary">Edit</summary>
+                            <form method="post" asp-page-handler="UpdateItem" asp-route-itemId="@item.Id" class="mt-3 grid grid-cols-1 gap-3">
+                                <partial name="_ItemFields" model='new ItemFieldsModel("Edit", item.Id.ToString(), editInput, ViewData.ModelState)' />
+                                <div class="flex justify-between gap-2">
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                </div>
+                            </form>
+                            <form method="post" asp-page-handler="DeleteItem" asp-route-itemId="@item.Id" class="mt-2 text-right"
+                                  onsubmit="return confirm('Delete this wish? Any claim on it is removed too.')">
+                                <button type="submit" class="btn btn-error btn-outline btn-sm">Delete</button>
+                            </form>
+                        </details>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="card bg-base-100 border border-base-300" aria-labelledby="add-heading">
+        <div class="card-body">
+            <h2 id="add-heading" class="card-title">Add a wish</h2>
+            @if (Model.CanAddItems)
+            {
+                <form method="post" asp-page-handler="AddItem" class="grid grid-cols-1 gap-3">
+                    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+                    <partial name="_ItemFields" model='new ItemFieldsModel("NewItem", "new", Model.NewItem, ViewData.ModelState)' />
+                    <div class="card-actions justify-end">
+                        <button type="submit" class="btn btn-primary">Add wish</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p>This list has reached the limit of @ListRules.MaxItemsPerList wishes.</p>
+            }
+        </div>
+    </section>
+</div>
