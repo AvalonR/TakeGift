@@ -11,7 +11,26 @@ public static class Money
     public static string Format(long cents) =>
         "€" + (cents / 100m).ToString("0.00", Display);
 
-    /// <summary>Euros typed in a form (e.g. 12.5 or 12,50) → cents, rounded to the nearest cent.</summary>
+    /// <summary>
+    /// Parses euros typed in a form, independent of the server's culture: "12.5" and "12,50" both mean 12.50.
+    /// Browsers send number inputs with a dot; a comma is accepted for anyone typing by hand.
+    /// Thousands separators are rejected, so "1,250" is never read as 1250.
+    /// </summary>
+    public static bool TryParseEuros(string? input, out decimal euros)
+    {
+        euros = 0;
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return false;
+        }
+
+        var normalized = input.Trim().Replace(',', '.');
+        return decimal.TryParse(normalized,
+            NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out euros);
+    }
+
+    /// <summary>Euros → cents, rounded to the nearest cent.</summary>
     public static int ToCents(decimal euros) =>
         (int)Math.Round(euros * 100m, MidpointRounding.AwayFromZero);
 

@@ -1,9 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using TakeGift.Binding;
 using TakeGift.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages()
+    .AddMvcOptions(options =>
+        // Parse prices the same way regardless of the server's culture (see InvariantDecimalModelBinder).
+        options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider()));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")
                       ?? "Data Source=takegift.db"));
