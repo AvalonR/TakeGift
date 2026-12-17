@@ -7,6 +7,7 @@ public class GiftItem
     public GiftList? GiftList { get; set; }
 
     public string Title { get; set; } = string.Empty;
+    public GiftItemKind Kind { get; set; } = GiftItemKind.Concrete;
     public int PriceCents { get; set; }
     public int Quantity { get; set; } = 1;
 
