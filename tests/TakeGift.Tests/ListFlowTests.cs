@@ -533,6 +533,18 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
     }
 
     [Fact]
+    public async Task Antiforgery_cookie_is_session_only()
+    {
+        var response = await new WebClient(factory).GetAsync("/");
+
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("TakeGift.Antiforgery="));
+        Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("max-age=", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Stale_antiforgery_token_redirects_back_instead_of_400()
     {
         var owner = new WebClient(factory);

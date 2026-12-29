@@ -11,9 +11,7 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    // The default is a session cookie; a persistent cookie avoids losing the token
-    // when the browser is closed and reopened on an old form.
-    options.Cookie.Expiration = TimeSpan.FromDays(7);
+    // Session cookie: expires with the browser session, like the default antiforgery cookie.
 });
 builder.Services.AddRazorPages()
     .AddMvcOptions(options =>
