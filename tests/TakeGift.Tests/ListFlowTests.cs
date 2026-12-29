@@ -380,4 +380,178 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.False(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == id)));
     }
+
+    // Close and delete list
+
+    [Fact]
+    public async Task Closing_a_list_makes_it_read_only_for_owner_and_guests()
+    {
+        var owner = new WebClient(factory);
+        var (manage, pub) = await CreateListAsync(owner, "Closing list");
+        var claimed = await AddItemAsync(owner, manage, "Already claimed");
+        var free = await AddItemAsync(owner, manage, "Still free");
+        var claimer = new WebClient(factory);
+        await ClaimAsync(claimer, pub, claimed);
+
+        var close = await owner.PostFormAsync(manage, $"{manage}?handler=Close", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.Redirect, close.StatusCode);
+
+        var token = manage[3..];
+        Assert.NotNull(factory.WithDb(db => db.GiftLists.Single(l => l.ManageToken == token).ClosedAt));
+        Assert.Contains("This list is closed and read-only", await owner.GetHtmlAsync(manage));
+        Assert.Contains("This list is closed", await new WebClient(factory).GetHtmlAsync(pub));
+
+        // A guest cannot claim or undo while the list is closed.
+        var guestClaim = await ClaimAsync(new WebClient(factory), pub, free);
+        Assert.Contains("This list is closed.", await guestClaim.Content.ReadAsStringAsync());
+        var guestUnclaim = await claimer.PostFormAsync(pub, $"{pub}?handler=Unclaim&itemId={claimed}",
+            new Dictionary<string, string>(), htmx: true);
+        Assert.Contains("This list is closed.", await guestUnclaim.Content.ReadAsStringAsync());
+        Assert.Single(factory.WithDb(db => db.Claims.Where(c => c.GiftItemId == claimed).ToList()));
+
+        // Every owner mutation is refused.
+        var add = await owner.PostFormAsync(manage, $"{manage}?handler=AddItem", new Dictionary<string, string>
+        {
+            ["NewItem.Title"] = "Too late",
+            ["NewItem.Quantity"] = "1"
+        });
+        var edit = await owner.PostFormAsync(manage, $"{manage}?handler=UpdateItem&itemId={free}", new Dictionary<string, string>
+        {
+            ["Edit.Title"] = "Changed",
+            ["Edit.Quantity"] = "1"
+        });
+        var deleteItem = await owner.PostFormAsync(manage, $"{manage}?handler=DeleteItem&itemId={free}", new Dictionary<string, string>());
+        var move = await owner.PostFormAsync(manage, $"{manage}?handler=MoveItem&itemId={free}&direction=up", new Dictionary<string, string>());
+        var reset = await owner.PostFormAsync(manage, $"{manage}?handler=ResetClaim&itemId={claimed}", new Dictionary<string, string>());
+
+        Assert.All(new[] { add, edit, deleteItem, move, reset },
+            r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+        Assert.Equal("Still free", factory.WithDb(db => db.GiftItems.Single(i => i.Id == free).Title));
+        Assert.True(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == claimed)));
+
+        // Closing again is harmless.
+        var again = await owner.PostFormAsync(manage, $"{manage}?handler=Close", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleting_a_list_requires_confirmation_and_removes_its_data()
+    {
+        var owner = new WebClient(factory);
+        var (manage, pub) = await CreateListAsync(owner, "Delete me");
+        var id = await AddItemAsync(owner, manage, "With a claim");
+        await ClaimAsync(new WebClient(factory), pub, id);
+
+        var unconfirmed = await owner.PostFormAsync(manage, $"{manage}?handler=DeleteList",
+            new Dictionary<string, string> { ["confirmDelete"] = "false" });
+        Assert.Equal(HttpStatusCode.BadRequest, unconfirmed.StatusCode);
+        Assert.True(factory.WithDb(db => db.GiftItems.Any(i => i.Id == id)));
+
+        var confirmed = await owner.PostFormAsync(manage, $"{manage}?handler=DeleteList",
+            new Dictionary<string, string> { ["confirmDelete"] = "true" });
+        Assert.Equal(HttpStatusCode.Redirect, confirmed.StatusCode);
+        Assert.Equal("/", confirmed.Headers.Location!.ToString());
+
+        var token = manage[3..];
+        Assert.Null(factory.WithDb(db => db.GiftLists.FirstOrDefault(l => l.ManageToken == token)));
+        Assert.False(factory.WithDb(db => db.GiftItems.Any(i => i.Id == id)));
+        Assert.False(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == id)));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await new WebClient(factory).GetAsync(pub)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await new WebClient(factory).GetAsync(manage)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Public_and_claim_responses_are_never_cached()
+    {
+        var owner = new WebClient(factory);
+        var (manage, pub) = await CreateListAsync(owner, "Cache headers");
+        var id = await AddItemAsync(owner, manage, "Fresh");
+
+        var page = await new WebClient(factory).GetAsync(pub);
+        Assert.True(page.Headers.CacheControl?.NoStore);
+
+        var claim = await ClaimAsync(new WebClient(factory), pub, id);
+        Assert.True(claim.Headers.CacheControl?.NoStore);
+    }
+
+    [Fact]
+    public async Task Price_with_more_than_two_decimal_places_is_rejected()
+    {
+        var owner = new WebClient(factory);
+        var (manage, _) = await CreateListAsync(owner, "Too precise");
+
+        var response = await owner.PostFormAsync(manage, $"{manage}?handler=AddItem", new Dictionary<string, string>
+        {
+            ["NewItem.Title"] = "Too precise gift",
+            ["NewItem.Price"] = "1.999",
+            ["NewItem.Quantity"] = "1",
+            ["NewItem.Priority"] = "1"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Price can have at most two decimal places.", await response.Content.ReadAsStringAsync());
+        Assert.False(factory.WithDb(db => db.GiftItems.Any(i => i.Title == "Too precise gift")));
+    }
+
+    [Theory]
+    [InlineData("99")]
+    [InlineData("NotAValue")]
+    public async Task Claim_with_invalid_visibility_is_rejected_without_saving(string visibility)
+    {
+        var owner = new WebClient(factory);
+        var (manage, pub) = await CreateListAsync(owner, "Bad visibility");
+        var id = await AddItemAsync(owner, manage, "Visibility test");
+
+        var response = await new WebClient(factory).PostFormAsync(pub, $"{pub}?handler=Claim&itemId={id}",
+            new Dictionary<string, string> { ["input.Name"] = "Mallory", ["input.Visibility"] = visibility }, htmx: true);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Choose a valid option for who may see your name.", await response.Content.ReadAsStringAsync());
+        Assert.False(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == id)));
+    }
+
+    [Fact]
+    public async Task Concurrent_claims_leave_exactly_one_claim()
+    {
+        var owner = new WebClient(factory);
+        var (manage, pub) = await CreateListAsync(owner, "Race via HTTP");
+        var id = await AddItemAsync(owner, manage, "One winner");
+
+        var first = new WebClient(factory);
+        var second = new WebClient(factory);
+        var responses = await Task.WhenAll(ClaimAsync(first, pub, id), ClaimAsync(second, pub, id));
+        var bodies = await Task.WhenAll(responses.Select(r => r.Content.ReadAsStringAsync()));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Single(bodies, body => body.Contains("Claimed. Only you can undo this"));
+        Assert.Single(bodies, body => body.Contains("already claimed") || body.Contains("claimed this a moment ago"));
+        Assert.Single(factory.WithDb(db => db.Claims.Where(c => c.GiftItemId == id).ToList()));
+    }
+
+    [Fact]
+    public async Task Database_trigger_refuses_a_101st_item()
+    {
+        var owner = new WebClient(factory);
+        var (manage, _) = await CreateListAsync(owner, "Hard cap");
+        var token = manage[3..];
+        var listId = factory.WithDb(db => db.GiftLists.Single(l => l.ManageToken == token).Id);
+        factory.WithDb(db =>
+        {
+            db.GiftItems.AddRange(Enumerable.Range(0, 100).Select(n => new GiftItem
+            {
+                GiftListId = listId, Title = $"Seeded {n}", Position = n
+            }));
+            return db.SaveChanges();
+        });
+
+        var ex = Record.Exception(() => factory.WithDb(db =>
+        {
+            db.GiftItems.Add(new GiftItem { GiftListId = listId, Title = "Overflow", Position = 100 });
+            return db.SaveChanges();
+        }));
+
+        Assert.IsType<DbUpdateException>(ex);
+        Assert.Equal(100, factory.WithDb(db => db.GiftItems.Count(i => i.GiftListId == listId)));
+    }
 }

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using TakeGift.Data;
 using TakeGift.Models;
 using TakeGift.Pages.Shared;
@@ -31,7 +33,8 @@ public class IndexModel(AppDbContext db) : PageModel
 
     public string PublicUrl => $"{Request.Scheme}://{Request.Host}/l/{List.PublicToken}";
     public string ManageUrl => $"{Request.Scheme}://{Request.Host}/m/{List.ManageToken}";
-    public bool CanAddItems => List.Items.Count < ListRules.MaxItemsPerList;
+    public bool IsClosed => List.ClosedAt is not null;
+    public bool CanAddItems => !IsClosed && List.Items.Count < ListRules.MaxItemsPerList;
 
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
     {
@@ -58,6 +61,11 @@ public class IndexModel(AppDbContext db) : PageModel
             return NotFound();
         }
 
+        if (IsClosed)
+        {
+            return ClosedConflict();
+        }
+
         if (!CanAddItems)
         {
             ModelState.AddModelError(string.Empty, $"A list can hold at most {ListRules.MaxItemsPerList} items.");
@@ -76,7 +84,17 @@ public class IndexModel(AppDbContext db) : PageModel
         };
         newItem.ApplyTo(item);
         db.GiftItems.Add(item);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsItemLimitError(ex))
+        {
+            db.ChangeTracker.Clear();
+            ModelState.AddModelError(string.Empty, $"A list can hold at most {ListRules.MaxItemsPerList} items.");
+            NewItem = newItem;
+            return Page();
+        }
 
         StatusMessage = $"Added “{item.Title}”.";
         return RedirectToSelf(token);
@@ -87,6 +105,11 @@ public class IndexModel(AppDbContext db) : PageModel
         if (!await LoadAsync(token))
         {
             return NotFound();
+        }
+
+        if (IsClosed)
+        {
+            return ClosedConflict();
         }
 
         var item = List.Items.FirstOrDefault(i => i.Id == itemId);
@@ -116,6 +139,11 @@ public class IndexModel(AppDbContext db) : PageModel
             return NotFound();
         }
 
+        if (IsClosed)
+        {
+            return ClosedConflict();
+        }
+
         var item = List.Items.FirstOrDefault(i => i.Id == itemId);
         if (item is null)
         {
@@ -134,6 +162,11 @@ public class IndexModel(AppDbContext db) : PageModel
         if (!await LoadAsync(token))
         {
             return NotFound();
+        }
+
+        if (IsClosed)
+        {
+            return ClosedConflict();
         }
 
         var ordered = List.Items.Ordered().ToList();
@@ -177,6 +210,11 @@ public class IndexModel(AppDbContext db) : PageModel
             return NotFound();
         }
 
+        if (IsClosed)
+        {
+            return ClosedConflict();
+        }
+
         var item = List.Items.FirstOrDefault(i => i.Id == itemId);
         if (item is null)
         {
@@ -193,11 +231,52 @@ public class IndexModel(AppDbContext db) : PageModel
         return RedirectToSelf(token);
     }
 
+    public async Task<IActionResult> OnPostCloseAsync(string token)
+    {
+        if (!await LoadAsync(token))
+        {
+            return NotFound();
+        }
+
+        if (List.ClosedAt is null)
+        {
+            List.ClosedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+            StatusMessage = "List closed. It is now read-only.";
+        }
+
+        return RedirectToSelf(token);
+    }
+
+    public async Task<IActionResult> OnPostDeleteListAsync(string token, bool confirmDelete)
+    {
+        if (!await LoadAsync(token))
+        {
+            return NotFound();
+        }
+
+        if (!confirmDelete)
+        {
+            return BadRequest("Confirm deletion first.");
+        }
+
+        db.GiftLists.Remove(List); // items and claims go with it (cascade)
+        await db.SaveChangesAsync();
+        return Redirect("/");
+    }
+
     /// <summary>Name the owner may see: shown for "owner" and "public", never for "hidden".</summary>
     public static string? ClaimerNameForOwner(Claim claim) =>
         claim.NameVisibility is ClaimNameVisibility.Owner or ClaimNameVisibility.Public
             ? claim.ClaimerName
             : null;
+
+    private IActionResult ClosedConflict() =>
+        StatusCode(StatusCodes.Status409Conflict, "This list is closed.");
+
+    private static bool IsItemLimitError(DbUpdateException ex) =>
+        ex.InnerException is SqliteException sqlite
+        && sqlite.Message.Contains("at most 100 items", StringComparison.Ordinal);
 
     private async Task<bool> LoadAsync(string token)
     {

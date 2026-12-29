@@ -33,6 +33,11 @@ public class ItemInput : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (Price is { } price && decimal.Round(price, 2) != price)
+        {
+            yield return new ValidationResult("Price can have at most two decimal places.", [nameof(Price)]);
+        }
+
         if (!string.IsNullOrWhiteSpace(Url)
             && !(Uri.TryCreate(Url.Trim(), UriKind.Absolute, out var uri)
                  && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))

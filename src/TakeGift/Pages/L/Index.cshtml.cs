@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TakeGift.Data;
 using TakeGift.Models;
@@ -19,6 +21,12 @@ public class IndexModel(AppDbContext db) : PageModel
     public string? VisitorToken { get; private set; }
 
     public bool IsClosed => List.ClosedAt is not null;
+
+    public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
+    {
+        // Output depends on the visitor cookie ("Claimed by you") and on live claim state.
+        Response.Headers.CacheControl = "no-store";
+    }
 
     public async Task<IActionResult> OnGetAsync(string token)
     {
@@ -57,9 +65,18 @@ public class IndexModel(AppDbContext db) : PageModel
             return Card(item, ClaimedByMe(item) ? null : "Someone else already claimed this.");
         }
 
+        if (!Enum.IsDefined(input.Visibility))
+        {
+            ModelState.AddModelError("input.Visibility", "Choose who may see your name.");
+        }
+
         if (!ModelState.IsValid)
         {
-            return Card(item, "Your name can be at most 80 characters.");
+            var nameTooLong = ModelState.TryGetValue("input.Name", out var nameState)
+                && nameState.Errors.Count > 0;
+            return Card(item, nameTooLong
+                ? "Your name can be at most 80 characters."
+                : "Choose a valid option for who may see your name.");
         }
 
         VisitorToken = VisitorCookie.GetOrCreate(HttpContext);
@@ -78,7 +95,7 @@ public class IndexModel(AppDbContext db) : PageModel
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (IsClaimConflict(ex))
         {
             // Lost the race: the unique index on gift_item_id rejected a second claim.
             db.ChangeTracker.Clear();
@@ -106,12 +123,17 @@ public class IndexModel(AppDbContext db) : PageModel
 
         VisitorToken = VisitorCookie.Read(Request);
 
+        if (IsClosed)
+        {
+            return Card(item, "This list is closed.");
+        }
+
         if (item.Claim is null)
         {
             return Card(item, null);
         }
 
-        if (!ClaimedByMe(item) || IsClosed)
+        if (!ClaimedByMe(item))
         {
             return Card(item, "Only the person who claimed this can undo it.");
         }
@@ -127,6 +149,10 @@ public class IndexModel(AppDbContext db) : PageModel
 
     private bool ClaimedByMe(GiftItem item) =>
         VisitorToken is not null && item.Claim?.ClaimerToken == VisitorToken;
+
+    private static bool IsClaimConflict(DbUpdateException ex) =>
+        ex.InnerException is SqliteException { SqliteErrorCode: 19 } sqlite
+        && sqlite.Message.Contains("claims.GiftItemId", StringComparison.Ordinal);
 
     /// <summary>htmx gets just the card; a plain form post goes back to the page.</summary>
     private IActionResult Card(GiftItem item, string? message)
