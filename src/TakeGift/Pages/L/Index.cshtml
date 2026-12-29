@@ -30,7 +30,7 @@
     <section aria-labelledby="wishes-heading" class="grid grid-cols-1 gap-3">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="wishes-heading" class="text-xl font-bold">Wishes</h2>
-            <p class="text-sm text-base-content/70">@open of @Model.Items.Count still available</p>
+            <p class="text-sm text-base-content/70"><span id="availability">@open of @Model.Items.Count still available</span></p>
         </div>
 
         @if (Model.Items.Count == 0)

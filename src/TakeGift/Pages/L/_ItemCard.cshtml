@@ -24,7 +24,7 @@
                 <p class="text-sm text-base-content/70">
                     @if (item.PriceCents > 0)
                     {
-                        @(item.Kind == GiftItemKind.Direction ? "Budget about " : "")@Money.Format(item.PriceCents)
+                        @(item.Kind == GiftItemKind.Direction ? "Budget about " : "")@Money.Format(item.PriceCents)@(item.Quantity > 1 ? " each" : "")
                     }
                     @if (item.Quantity > 1)
                     {
@@ -92,3 +92,7 @@
         }
     </div>
 </li>
+@if (Context.Request.Headers.ContainsKey("HX-Request"))
+{
+    <span id="availability" hx-swap-oob="true">@Model.AvailableCount of @Model.TotalCount still available</span>
+}

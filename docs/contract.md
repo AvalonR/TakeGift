@@ -31,7 +31,8 @@ Razor Pages handler URLs, no custom routes:
 
 ## Responses
 
-- Fragment endpoints return the `_ItemCard` partial.
+- Fragment endpoints return the `_ItemCard` partial plus an out-of-band `#availability` span, so the "still available" counter updates with the card.
+- A stale or missing antiforgery token never shows a bare 400: the request is redirected back to the same page with `?notice=expired` (or `HX-Redirect` for htmx) and the action is not performed. The warning `Antiforgery validation failed` is logged.
 - A claim conflict returns HTTP 200 with the already-claimed card, because htmx does not swap 4xx by default.
 - Unknown token or item: 404, no details about other lists.
 - Public responses never include `claimer_name` unless `name_visibility` is `public`.

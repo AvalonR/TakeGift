@@ -16,6 +16,15 @@
         </nav>
     </header>
 
+    @if (Context.Request.Query["notice"] == "expired")
+    {
+        <div class="container mx-auto px-4 pt-4">
+            <div role="alert" class="alert alert-warning">
+                <span>This page had expired security token. Your action was not performed; please try again.</span>
+            </div>
+        </div>
+    }
+
     <main class="container mx-auto px-4 py-8" role="main">
         @RenderBody()
     </main>

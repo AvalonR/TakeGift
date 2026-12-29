@@ -1,13 +1,27 @@
 using Microsoft.EntityFrameworkCore;
 using TakeGift.Binding;
 using TakeGift.Data;
+using TakeGift.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.Name = "TakeGift.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    // The default is a session cookie; a persistent cookie avoids losing the token
+    // when the browser is closed and reopened on an old form.
+    options.Cookie.Expiration = TimeSpan.FromDays(7);
+});
 builder.Services.AddRazorPages()
     .AddMvcOptions(options =>
+    {
         // Parse prices the same way regardless of the server's culture (see InvariantDecimalModelBinder).
-        options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider()));
+        options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
+        options.Filters.Add(new AntiforgeryFailureFilter());
+    });
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")
                       ?? "Data Source=takegift.db"));

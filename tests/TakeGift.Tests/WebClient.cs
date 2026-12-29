@@ -38,6 +38,13 @@ public sealed partial class WebClient(TakeGiftFactory factory)
 
         Assert.False(string.IsNullOrEmpty(token), "page has no antiforgery token");
 
+        return await PostFormWithTokenAsync(postUrl, fields, token, htmx);
+    }
+
+    /// <summary>Posts a form with a caller-supplied token, e.g. to simulate a stale or tampered page.</summary>
+    public async Task<HttpResponseMessage> PostFormWithTokenAsync(string postUrl, IDictionary<string, string> fields,
+        string token, bool htmx = false)
+    {
         var form = new Dictionary<string, string>(fields) { ["__RequestVerificationToken"] = token };
         using var request = new HttpRequestMessage(HttpMethod.Post, postUrl) { Content = new FormUrlEncodedContent(form) };
         if (htmx)

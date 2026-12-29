@@ -93,7 +93,7 @@
                                 <p class="text-sm text-base-content/70">
                                     @if (item.PriceCents > 0)
                                     {
-                                        @(item.Kind == GiftItemKind.Direction ? "Budget " : "")@Money.Format(item.PriceCents)
+                                        @(item.Kind == GiftItemKind.Direction ? "Budget " : "")@Money.Format(item.PriceCents)@(item.Quantity > 1 ? " each" : "")
                                     }
                                     @if (item.Quantity > 1)
                                     {

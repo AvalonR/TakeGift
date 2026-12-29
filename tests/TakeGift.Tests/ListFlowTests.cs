@@ -273,7 +273,10 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         var response = await ClaimAsync(new WebClient(factory), pub, id);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Claimed by you", await response.Content.ReadAsStringAsync());
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Claimed by you", body);
+        Assert.Contains("id=\"availability\" hx-swap-oob=\"true\"", body);
+        Assert.Contains("0 of 1 still available", body);
         var otherVisitor = await new WebClient(factory).GetHtmlAsync(pub);
         Assert.Contains($"id=\"item-{id}\" class=\"card border border-base-300 bg-base-200 opacity-70\" data-claimed=\"true\"", otherVisitor);
     }
@@ -527,6 +530,31 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Single(bodies, body => body.Contains("Claimed. Only you can undo this"));
         Assert.Single(bodies, body => body.Contains("already claimed") || body.Contains("claimed this a moment ago"));
         Assert.Single(factory.WithDb(db => db.Claims.Where(c => c.GiftItemId == id).ToList()));
+    }
+
+    [Fact]
+    public async Task Stale_antiforgery_token_redirects_back_instead_of_400()
+    {
+        var owner = new WebClient(factory);
+        var (manage, pub) = await CreateListAsync(owner, "Stale form");
+        var id = await AddItemAsync(owner, manage, "Reset after refresh");
+        await ClaimAsync(new WebClient(factory), pub, id);
+
+        var reset = await owner.PostFormWithTokenAsync($"{manage}?handler=ResetClaim&itemId={id}",
+            new Dictionary<string, string>(), "stale-invalid-token");
+
+        Assert.Equal(HttpStatusCode.Redirect, reset.StatusCode);
+        Assert.Equal($"{manage}?notice=expired", reset.Headers.Location!.ToString());
+        Assert.True(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == id)));
+
+        var noticePage = await owner.GetHtmlAsync($"{manage}?notice=expired");
+        Assert.Contains("This page had expired security token", noticePage);
+
+        // A fresh GET page yields a valid token and the retried action succeeds.
+        var retried = await owner.PostFormAsync($"{manage}?notice=expired",
+            $"{manage}?handler=ResetClaim&itemId={id}", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.Redirect, retried.StatusCode);
+        Assert.False(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == id)));
     }
 
     [Fact]

@@ -145,7 +145,10 @@ public class IndexModel(AppDbContext db) : PageModel
     }
 
     public ItemCardModel CardFor(GiftItem item, string? message = null) =>
-        new(item, List.PublicToken, ClaimedByMe(item), IsClosed, message);
+        new(item, List.PublicToken, ClaimedByMe(item), IsClosed,
+            AvailableCount: List.Items.Count(i => i.Claim is null),
+            TotalCount: List.Items.Count,
+            Message: message);
 
     private bool ClaimedByMe(GiftItem item) =>
         VisitorToken is not null && item.Claim?.ClaimerToken == VisitorToken;
