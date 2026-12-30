@@ -1,9 +1,66 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "TakeGift";
+    ViewData["Title"] = "Create a gift list";
 }
 
-<h1>TakeGift</h1>
-<p class="text-base-content/70">Share one link, claim gifts silently, keep the surprise.</p>
-<p>The create-list page arrives with TG-04.</p>
+<div class="mx-auto max-w-2xl">
+    <header class="mb-8 text-center">
+        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-secondary">A list worth sharing</p>
+        <h1 class="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+            Gifts you will actually love, <span class="italic text-primary">without the guesswork.</span>
+        </h1>
+        <p class="mx-auto mt-4 max-w-lg leading-relaxed text-base-content/70">
+            Share a list of gifts you'd love, and let family and friends quietly claim what they plan to give.
+            No accounts, no duplicate presents.
+        </p>
+    </header>
+
+    <form method="post" asp-page-handler="Create" class="card border border-base-300 border-t-4 border-t-secondary/70 bg-base-100 shadow-[0_28px_70px_-45px] shadow-primary/40">
+        <div class="card-body gap-5 p-6 sm:p-8">
+            <div class="mb-1">
+                <h2 class="font-serif text-2xl font-semibold">Make a gift list</h2>
+                <p class="mt-1 text-sm text-base-content/60">Takes about a minute. You'll get a public share link and a private manage link.</p>
+            </div>
+
+            <p class="-mt-2 text-xs text-base-content/55">Fields marked <span class="text-error" aria-hidden="true">*</span> are required.</p>
+
+            <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+            <fieldset class="fieldset">
+                <label class="fieldset-legend" for="Input_Title">List title <span class="text-error" aria-hidden="true">*</span></label>
+                <input class="input w-full" asp-for="Input.Title" placeholder="Hamza's birthday list" required />
+                <span class="text-error text-sm" asp-validation-for="Input.Title"></span>
+            </fieldset>
+
+            <fieldset class="fieldset">
+                <label class="fieldset-legend" for="Input_OwnerName">Your name <span class="text-error" aria-hidden="true">*</span></label>
+                <input class="input w-full" asp-for="Input.OwnerName" placeholder="Hamza" required />
+                <span class="text-error text-sm" asp-validation-for="Input.OwnerName"></span>
+            </fieldset>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <fieldset class="fieldset">
+                    <label class="fieldset-legend" for="Input_Occasion">Occasion <span class="font-normal text-base-content/50">(optional)</span></label>
+                    <input class="input w-full" asp-for="Input.Occasion" placeholder="Birthday" />
+                    <span class="text-error text-sm" asp-validation-for="Input.Occasion"></span>
+                </fieldset>
+                <fieldset class="fieldset">
+                    <label class="fieldset-legend" for="Input_OccasionDate">Date <span class="font-normal text-base-content/50">(optional)</span></label>
+                    <input class="input w-full" asp-for="Input.OccasionDate" type="date" />
+                    <span class="text-error text-sm" asp-validation-for="Input.OccasionDate"></span>
+                </fieldset>
+            </div>
+
+            <fieldset class="fieldset">
+                <label class="fieldset-legend" for="Input_Note">Note for your friends <span class="font-normal text-base-content/50">(optional)</span></label>
+                <textarea class="textarea w-full" asp-for="Input.Note" rows="3" placeholder="Sizes, colours, anything that helps."></textarea>
+                <span class="text-error text-sm" asp-validation-for="Input.Note"></span>
+            </fieldset>
+
+            <div class="card-actions mt-1 justify-end">
+                <button type="submit" class="btn btn-primary px-6">Create list</button>
+            </div>
+        </div>
+    </form>
+</div>

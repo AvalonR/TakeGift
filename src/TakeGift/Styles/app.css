@@ -1,4 +1,66 @@
 @import "tailwindcss";
+
 @plugin "daisyui" {
-    themes: winter;
+    themes: false;
+}
+
+@plugin "daisyui/theme" {
+    name: "takegift";
+    default: true;
+    prefersdark: false;
+    color-scheme: light;
+
+    --color-base-100: oklch(98.5% 0.013 85);
+    --color-base-200: oklch(95.5% 0.022 82);
+    --color-base-300: oklch(90% 0.03 80);
+    --color-base-content: oklch(28% 0.04 320);
+
+    --color-primary: oklch(38% 0.125 315);
+    --color-primary-content: oklch(98% 0.013 85);
+    --color-secondary: oklch(66% 0.145 38);
+    --color-secondary-content: oklch(98% 0.013 85);
+    --color-accent: oklch(82% 0.095 72);
+    --color-accent-content: oklch(30% 0.05 55);
+    --color-neutral: oklch(34% 0.03 320);
+    --color-neutral-content: oklch(97% 0.01 85);
+
+    --color-info: oklch(85% 0.055 240);
+    --color-info-content: oklch(30% 0.05 250);
+    --color-success: oklch(86% 0.06 150);
+    --color-success-content: oklch(30% 0.05 150);
+    --color-warning: oklch(90% 0.09 90);
+    --color-warning-content: oklch(32% 0.05 70);
+    --color-error: oklch(65% 0.16 28);
+    --color-error-content: oklch(98% 0.013 85);
+
+    --radius-selector: 1rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1.25rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+/*
+ * Smooth the confirmation dialogs. DaisyUI fades the full-screen backdrop by
+ * repainting background-color, which steps visibly on high-refresh displays.
+ * Fade the dialog with opacity instead (compositor-friendly) and drop the
+ * background-color transition; the colour is constant now.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .modal {
+        opacity: 0;
+        transition: visibility 220ms allow-discrete, opacity 220ms ease-out;
+    }
+
+    .modal:is([open], :popover-open, .modal-open, :target) {
+        opacity: 1;
+        transition: visibility 0s allow-discrete, opacity 220ms ease-out;
+    }
+
+    .modal-box {
+        transition: translate 220ms ease-out, scale 220ms ease-out, opacity 160ms ease-out;
+    }
 }

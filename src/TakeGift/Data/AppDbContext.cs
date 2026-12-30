@@ -35,6 +35,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Title).HasMaxLength(120);
             entity.Property(x => x.Url).HasMaxLength(500);
             entity.Property(x => x.Note).HasMaxLength(500);
+            entity.Property(x => x.Kind)
+                  .HasConversion<string>()
+                  .HasMaxLength(16);
 
             entity.HasOne(x => x.Claim)
                   .WithOne(x => x.GiftItem!)

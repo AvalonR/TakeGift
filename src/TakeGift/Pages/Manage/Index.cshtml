@@ -1,0 +1,277 @@
+@page "/m/{token}"
+@using TakeGift.Models
+@using TakeGift.Pages.Shared
+@using TakeGift.Services
+@model TakeGift.Pages.Manage.IndexModel
+@{
+    ViewData["Title"] = $"Manage · {Model.List.Title}";
+    var token = Model.List.ManageToken;
+    var claimedCount = Model.Items.Count(i => i.Claim is not null);
+}
+
+<div class="mx-auto grid max-w-3xl grid-cols-1 gap-7">
+    <header>
+        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-secondary">Owner view</p>
+        <h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">@Model.List.Title</h1>
+        <p class="mt-2 text-base-content/70">
+            For @Model.List.OwnerName@(Model.List.Occasion is null ? "" : $" · {Model.List.Occasion}")@(Model.List.OccasionDate is null ? "" : $" · {Model.List.OccasionDate:d MMM yyyy}")
+        </p>
+    </header>
+
+    @if (Model.JustCreated)
+    {
+        <div role="alert" class="alert alert-warning">
+            <span><strong>Save your manage link.</strong> It is the only way to edit this list. There is no account and no password reset.</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div role="status" class="alert alert-success"><span>@Model.StatusMessage</span></div>
+    }
+
+    @if (Model.IsClosed)
+    {
+        <div role="alert" class="alert alert-warning border border-warning/60">
+            <span><strong>This list is closed and read-only.</strong> Guests can still view it, but nobody can claim, edit or reset anything. It can no longer be reopened, only deleted.</span>
+        </div>
+    }
+
+    <section class="card border border-base-300 bg-base-100 shadow-[0_24px_60px_-42px] shadow-primary/35" aria-labelledby="links-heading">
+        <div class="card-body gap-5 p-5 sm:p-6">
+            <div>
+                <h2 id="links-heading" class="font-serif text-2xl font-semibold">Share this list</h2>
+                <p class="mt-1 text-sm text-base-content/65">Send this link to friends and family. They can claim a gift without creating an account.</p>
+            </div>
+
+            <div class="flex flex-col gap-2 sm:flex-row">
+                <label class="sr-only" for="public-link">Public share link</label>
+                <input id="public-link" class="input input-bordered w-full min-w-0 font-mono text-xs" readonly value="@Model.PublicUrl" data-share-link onclick="this.select()" />
+                <div class="flex shrink-0 gap-2">
+                    <button type="button" class="btn btn-primary btn-sm gap-2" data-copy-target="public-link">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="8" x="14" y="8" rx="2"></rect>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                        </svg>
+                        <span data-copy-label>Copy</span>
+                    </button>
+                    <a class="btn btn-outline btn-sm" href="/l/@Model.List.PublicToken" target="_blank" rel="noreferrer">Preview</a>
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-dashed border-base-300 bg-base-200/50 p-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <label class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/60" for="manage-link">Private manage link</label>
+                    <span class="text-xs text-base-content/50">Keep it to yourself</span>
+                </div>
+                <p class="mt-1 text-xs text-base-content/60">This is the only way to edit your list. Anyone who has it can change your wishes.</p>
+                <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+                    <input id="manage-link" class="input input-bordered w-full min-w-0 font-mono text-xs" readonly value="@Model.ManageUrl" onclick="this.select()" />
+                    <button type="button" class="btn btn-ghost btn-sm shrink-0 gap-2 border border-base-300" data-copy-target="manage-link">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="8" x="14" y="8" rx="2"></rect>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                        </svg>
+                        <span data-copy-label>Copy</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="items-heading" class="grid grid-cols-1 gap-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+                <h2 id="items-heading" class="font-serif text-2xl font-semibold">Wishes <span class="font-sans text-base font-normal text-base-content/50">(@Model.Items.Count)</span></h2>
+                <p class="text-sm text-base-content/60">
+                    @claimedCount claimed · total @Money.Format(Model.Items.TotalCents())
+                </p>
+            </div>
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            <div class="rounded-2xl border border-dashed border-base-300 bg-base-200/40 px-4 py-8 text-center">
+                <p class="font-serif text-lg font-semibold">Your list is ready</p>
+                <p class="mt-1 text-sm text-base-content/60">Add your first wish below, then share the link with your favourite people.</p>
+            </div>
+        }
+
+        <ul class="grid grid-cols-1 gap-3">
+            @for (var n = 0; n < Model.Items.Count; n++)
+            {
+                var item = Model.Items[n];
+                var editing = Model.EditingItemId == item.Id;
+                var editInput = editing ? Model.EditInput! : ItemInput.From(item);
+                <li class="card border border-base-300/80 bg-base-100 shadow-sm" id="item-@item.Id">
+                    <div class="card-body gap-2 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="font-semibold">
+                                    @item.Title
+                                    @if (item.Kind == GiftItemKind.Direction)
+                                    {
+                                        <span class="badge badge-sm badge-info ml-1">Direction</span>
+                                    }
+                                    @if (item.Priority == 2)
+                                    {
+                                        <span class="badge badge-sm badge-accent ml-1">Most wanted</span>
+                                    }
+                                    else if (item.Priority == 0)
+                                    {
+                                        <span class="badge badge-sm badge-ghost ml-1">Low</span>
+                                    }
+                                </h3>
+                                <p class="text-sm text-base-content/70">
+                                    @if (item.PriceCents > 0)
+                                    {
+                                        @(item.Kind == GiftItemKind.Direction ? "Budget " : "")@Money.Format(item.PriceCents)@(item.Quantity > 1 ? " each" : "")
+                                    }
+                                    @if (item.Quantity > 1)
+                                    {
+                                        <span> × @item.Quantity</span>
+                                    }
+                                    @if (item.Url is not null)
+                                    {
+                                        <span> · <a class="link" href="@item.Url" target="_blank" rel="noreferrer noopener">link</a></span>
+                                    }
+                                </p>
+                                @if (item.Note is not null)
+                                {
+                                    <p class="text-sm mt-1">@item.Note</p>
+                                }
+                            </div>
+                            @if (!Model.IsClosed)
+                            {
+                                <div class="join shrink-0">
+                                    <form method="post" asp-page-handler="MoveItem" asp-route-itemId="@item.Id" asp-route-direction="up">
+                                        <button class="btn btn-sm join-item" aria-label="Move @item.Title up" disabled="@(n == 0)">↑</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="MoveItem" asp-route-itemId="@item.Id" asp-route-direction="down">
+                                        <button class="btn btn-sm join-item" aria-label="Move @item.Title down" disabled="@(n == Model.Items.Count - 1)">↓</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+
+                        @if (item.Claim is { } claim)
+                        {
+                            var name = TakeGift.Pages.Manage.IndexModel.ClaimerNameForOwner(claim);
+                            <div class="flex flex-wrap items-center gap-2 text-sm">
+                                <span class="badge badge-success">Claimed@(name is null ? "" : $" by {name}")</span>
+                                @if (!Model.IsClosed)
+                                {
+                                    <form method="post" asp-page-handler="ResetClaim" asp-route-itemId="@item.Id"
+                                          onsubmit="return confirm('Make this gift available again? The person who claimed it will not be told.')">
+                                        <button class="btn btn-xs btn-ghost">Reset claim</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+
+                        @if (!Model.IsClosed)
+                        {
+                            <details class="mt-1" open="@editing">
+                                <summary class="cursor-pointer text-sm text-primary">Edit</summary>
+                                <form method="post" asp-page-handler="UpdateItem" asp-route-itemId="@item.Id" class="mt-3 grid grid-cols-1 gap-3">
+                                    <partial name="_ItemFields" model='new ItemFieldsModel("Edit", item.Id.ToString(), editInput, ViewData.ModelState)' />
+                                    <div class="flex justify-between gap-2">
+                                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                    </div>
+                                </form>
+                                <form method="post" asp-page-handler="DeleteItem" asp-route-itemId="@item.Id" class="mt-2 text-right"
+                                      onsubmit="return confirm('Delete this wish? Any claim on it is removed too.')">
+                                    <button type="submit" class="btn btn-error btn-outline btn-sm">Delete</button>
+                                </form>
+                            </details>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="add-heading">
+        <div class="card-body p-5 sm:p-6">
+            <h2 id="add-heading" class="font-serif text-2xl font-semibold">Add a wish</h2>
+            <p class="text-sm text-base-content/60">A specific gift or a direction—the more detail, the easier it is to get right.</p>
+            @if (Model.IsClosed)
+            {
+                <p class="mt-2 text-base-content/70">This list is closed. Delete it below if you no longer need it.</p>
+            }
+            else if (Model.CanAddItems)
+            {
+                <form method="post" asp-page-handler="AddItem" class="mt-2 grid grid-cols-1 gap-3">
+                    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+                    <partial name="_ItemFields" model='new ItemFieldsModel("NewItem", "new", Model.NewItem, ViewData.ModelState)' />
+                    <div class="card-actions justify-end">
+                        <button type="submit" class="btn btn-primary">Add wish</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p class="mt-2">This list has reached the limit of @ListRules.MaxItemsPerList wishes.</p>
+            }
+        </div>
+    </section>
+
+    <section class="card border border-base-300/70 bg-base-200/50" aria-labelledby="settings-heading">
+        <div class="card-body gap-3 p-5 sm:p-6">
+            <h2 id="settings-heading" class="font-serif text-xl font-semibold">List settings</h2>
+            <div class="flex flex-wrap items-center gap-2">
+                @if (!Model.IsClosed)
+                {
+                    <button type="button" class="btn btn-warning btn-sm" data-open-dialog="close-dialog">Close list</button>
+                }
+                <button type="button" class="btn btn-error btn-sm" data-open-dialog="delete-dialog">Delete list</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+@if (!Model.IsClosed)
+{
+    <dialog id="close-dialog" class="modal">
+        <div class="modal-box">
+            <h3 class="font-serif text-2xl font-semibold">Close this list permanently?</h3>
+            <p class="py-4 text-sm leading-relaxed text-base-content/70">
+                Closing is permanent. Guests can still view this list, but nobody can claim or edit wishes.
+                You can delete the list later.
+            </p>
+            <div class="modal-action">
+                <form method="dialog">
+                    <button class="btn btn-ghost btn-sm">Keep list open</button>
+                </form>
+                <form method="post" asp-page-handler="Close">
+                    <button type="submit" class="btn btn-warning btn-sm">Close permanently</button>
+                </form>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+}
+
+<dialog id="delete-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-serif text-2xl font-semibold">Delete this list?</h3>
+        <p class="py-4 text-sm leading-relaxed text-base-content/70">
+            This permanently deletes the list, all wishes and all claims. Both links will stop working.
+            This cannot be undone.
+        </p>
+        <div class="modal-action">
+            <form method="dialog">
+                <button class="btn btn-ghost btn-sm">Cancel</button>
+            </form>
+            <form method="post" asp-page-handler="DeleteList">
+                <input type="hidden" name="confirmDelete" value="true" />
+                <button type="submit" class="btn btn-error btn-sm">Delete list</button>
+            </form>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
