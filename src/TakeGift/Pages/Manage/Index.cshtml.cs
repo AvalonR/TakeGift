@@ -12,7 +12,7 @@ namespace TakeGift.Pages.Manage;
 
 /// <summary>
 /// Owner page, reached only through the secret manage link.
-/// TG-05 view, TG-06 add, TG-07 edit/delete, TG-08 reorder, TG-13 reset claim.
+/// Handles viewing, adding, editing, deleting, reordering and resetting claims.
 /// </summary>
 public class IndexModel(AppDbContext db) : PageModel
 {

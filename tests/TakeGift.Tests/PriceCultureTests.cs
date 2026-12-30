@@ -46,8 +46,8 @@ public sealed class CommaCultureFactory : TakeGiftFactory
 public class PriceCultureTests(CommaCultureFactory factory) : IClassFixture<CommaCultureFactory>
 {
     [Theory]
-    [InlineData("129.99", 12999)] // what a browser sends from <input type="number">
-    [InlineData("12,50", 1250)]   // typed by hand with a decimal comma
+    [InlineData("129.99", 12999)] // dot decimal
+    [InlineData("12,50", 1250)]   // comma decimal
     public async Task Price_binds_independent_of_server_culture(string price, int expectedCents)
     {
         var client = new WebClient(factory);

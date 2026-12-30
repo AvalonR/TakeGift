@@ -4,7 +4,7 @@ using TakeGift.Services;
 
 namespace TakeGift.Pages.Shared;
 
-/// <summary>Form fields for adding or editing a gift item (TG-06, TG-07).</summary>
+/// <summary>Form fields for adding or editing a wish.</summary>
 public class ItemInput : IValidatableObject
 {
     public GiftItemKind Kind { get; set; } = GiftItemKind.Concrete;

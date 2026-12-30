@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace TakeGift.Filters;
 
 /// <summary>
-/// A form opened before the app restarted, or after an expired session cookie, can carry a stale
-/// antiforgery token. Instead of a bare 400 page (which reload repeats), send the browser back to
-/// the same page with a notice, so it receives a fresh token.
+/// Replaces the bare 400 response for failed antiforgery validation: redirects back to the same
+/// page with a notice (or HX-Redirect for htmx) so the form reloads with a fresh token.
+/// The rejected action is not executed.
 /// </summary>
 public sealed class AntiforgeryFailureFilter : IAlwaysRunResultFilter
 {

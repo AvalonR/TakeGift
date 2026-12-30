@@ -7,7 +7,7 @@ using TakeGift.Services;
 
 namespace TakeGift.Pages;
 
-/// <summary>TG-04: create a list and hand the owner their manage link.</summary>
+/// <summary>Create a list and hand the owner their manage link.</summary>
 public class IndexModel(AppDbContext db) : PageModel
 {
     [BindProperty]

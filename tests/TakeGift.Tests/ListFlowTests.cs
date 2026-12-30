@@ -4,7 +4,7 @@ using TakeGift.Models;
 
 namespace TakeGift.Tests;
 
-/// <summary>End-to-end HTTP tests for TG-04 to TG-13 against the real app.</summary>
+/// <summary>End-to-end HTTP tests for list creation, wish management and claiming against the real app.</summary>
 public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFactory>
 {
     private const string Unknown = "0123456789abcdef0123456789abcdef01234567";
@@ -55,7 +55,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
             ["input.Visibility"] = visibility
         }, htmx: true);
 
-    // TG-04
+    // Creating lists
 
     [Fact]
     public async Task Creating_a_list_stores_distinct_tokens_and_redirects_to_manage()
@@ -83,7 +83,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Contains("Give the list a title.", await response.Content.ReadAsStringAsync());
     }
 
-    // TG-05
+    // Manage page access
 
     [Theory]
     [InlineData("/m/" + Unknown)]
@@ -119,7 +119,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // TG-06
+    // Adding wishes
 
     [Fact]
     public async Task Adding_items_stores_price_in_cents_and_direction_kind()
@@ -203,7 +203,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Equal(0, factory.WithDb(db => db.GiftItems.Count(i => i.Title == "One too many")));
     }
 
-    // TG-07
+    // Editing and deleting wishes
 
     [Fact]
     public async Task Editing_and_deleting_an_item()
@@ -243,7 +243,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.True(factory.WithDb(db => db.GiftItems.Any(i => i.Id == itemOfA)));
     }
 
-    // TG-08
+    // Reordering wishes
 
     [Fact]
     public async Task Moving_an_item_up_swaps_it_with_the_one_above()
@@ -261,7 +261,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Equal([first, third, second], order);
     }
 
-    // TG-09, TG-10
+    // Public page and claiming
 
     [Fact]
     public async Task Claiming_an_item_greys_it_out_for_everyone()
@@ -327,7 +327,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
-    // TG-11
+    // Undo claim
 
     [Fact]
     public async Task Only_the_claimer_can_undo_a_claim()
@@ -349,7 +349,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.False(factory.WithDb(db => db.Claims.Any(c => c.GiftItemId == id)));
     }
 
-    // TG-12
+    // Claimer name visibility
 
     [Theory]
     [InlineData("Hidden", false, false)]
@@ -368,7 +368,7 @@ public class ListFlowTests(TakeGiftFactory factory) : IClassFixture<TakeGiftFact
         Assert.Equal(onManagePage, (await owner.GetHtmlAsync(manage)).Contains(name));
     }
 
-    // TG-13
+    // Owner reset claim
 
     [Fact]
     public async Task Owner_can_reset_a_claim()

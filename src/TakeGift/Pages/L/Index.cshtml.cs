@@ -12,7 +12,7 @@ namespace TakeGift.Pages.L;
 
 /// <summary>
 /// Public list page, reached through the shared link. No account needed.
-/// TG-09 view, TG-10 claim, TG-11 undo own claim, TG-12 name visibility.
+/// Handles viewing, claiming, undoing an own claim and claimer name visibility.
 /// </summary>
 public class IndexModel(AppDbContext db) : PageModel
 {

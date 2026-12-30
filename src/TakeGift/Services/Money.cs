@@ -13,7 +13,7 @@ public static class Money
 
     /// <summary>
     /// Parses euros typed in a form, independent of the server's culture: "12.5" and "12,50" both mean 12.50.
-    /// Browsers send number inputs with a dot; a comma is accepted for anyone typing by hand.
+    /// The price field is a decimal text input, so a dot or a comma is accepted.
     /// Thousands separators are rejected, so "1,250" is never read as 1250.
     /// </summary>
     public static bool TryParseEuros(string? input, out decimal euros)

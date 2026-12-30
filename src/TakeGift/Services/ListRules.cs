@@ -1,6 +1,5 @@
 namespace TakeGift.Services;
 
-/// <summary>Limits agreed in docs/contract.md.</summary>
 public static class ListRules
 {
     public const int MaxItemsPerList = 100;
