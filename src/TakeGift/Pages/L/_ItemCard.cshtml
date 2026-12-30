@@ -20,6 +20,10 @@
                     {
                         <span class="badge badge-sm badge-accent ml-1">Most wanted</span>
                     }
+                    else if (item.Priority == 0)
+                    {
+                        <span class="badge badge-sm badge-ghost ml-1">Low priority</span>
+                    }
                 </h3>
                 <p class="text-sm text-base-content/70">
                     @if (item.PriceCents > 0)

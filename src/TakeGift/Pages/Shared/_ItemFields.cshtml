@@ -7,6 +7,8 @@
 }
 
 <div class="grid grid-cols-1 gap-3">
+    <p class="text-xs text-base-content/55">Fields marked <span class="text-error" aria-hidden="true">*</span> are required.</p>
+
     <fieldset class="fieldset">
         <legend class="fieldset-legend">What kind of wish?</legend>
         <div class="join">
@@ -19,7 +21,7 @@
     </fieldset>
 
     <fieldset class="fieldset">
-        <label class="fieldset-legend" for="@Model.Id("Title")">Title</label>
+        <label class="fieldset-legend" for="@Model.Id("Title")">Title <span class="text-error" aria-hidden="true">*</span></label>
         <input class="input w-full" id="@Model.Id("Title")" name="@Model.Name("Title")" value="@i.Title"
                maxlength="120" required placeholder="Noise-cancelling headphones" />
         <span class="text-error text-sm">@Model.Error("Title")</span>
@@ -27,14 +29,14 @@
 
     <div class="grid gap-3 sm:grid-cols-3">
         <fieldset class="fieldset">
-            <label class="fieldset-legend" for="@Model.Id("Price")">Price or budget per item (€)</label>
+            <label class="fieldset-legend" for="@Model.Id("Price")">Price or budget per item (€) <span class="font-normal text-base-content/50">(optional)</span></label>
             <input class="input w-full" id="@Model.Id("Price")" name="@Model.Name("Price")" value="@price"
                    type="text" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="optional" />
             <span class="text-xs text-base-content/60">Amount for one item; dot or comma accepted. Totals multiply by quantity.</span>
             <span class="text-error text-sm">@Model.Error("Price")</span>
         </fieldset>
         <fieldset class="fieldset">
-            <label class="fieldset-legend" for="@Model.Id("Quantity")">Quantity</label>
+            <label class="fieldset-legend" for="@Model.Id("Quantity")">Quantity <span class="text-error" aria-hidden="true">*</span></label>
             <input class="input w-full" id="@Model.Id("Quantity")" name="@Model.Name("Quantity")" value="@i.Quantity"
                    type="number" min="1" max="99" required />
             <span class="text-error text-sm">@Model.Error("Quantity")</span>
@@ -51,14 +53,14 @@
     </div>
 
     <fieldset class="fieldset">
-        <label class="fieldset-legend" for="@Model.Id("Url")">Link (optional)</label>
+        <label class="fieldset-legend" for="@Model.Id("Url")">Link <span class="font-normal text-base-content/50">(optional)</span></label>
         <input class="input w-full" id="@Model.Id("Url")" name="@Model.Name("Url")" value="@i.Url"
                type="url" maxlength="500" placeholder="https://shop.example/item" />
         <span class="text-error text-sm">@Model.Error("Url")</span>
     </fieldset>
 
     <fieldset class="fieldset">
-        <label class="fieldset-legend" for="@Model.Id("Note")">Note (optional)</label>
+        <label class="fieldset-legend" for="@Model.Id("Note")">Note <span class="font-normal text-base-content/50">(optional)</span></label>
         <textarea class="textarea w-full" id="@Model.Id("Note")" name="@Model.Name("Note")" rows="2"
                   maxlength="500" placeholder="Size M, black or navy">@i.Note</textarea>
         <span class="text-error text-sm">@Model.Error("Note")</span>
